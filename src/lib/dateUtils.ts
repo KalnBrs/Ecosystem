@@ -77,6 +77,23 @@ export function formatDateShort(date: string | Date, locale = "en"): string {
 }
 
 /**
+ * Formats a date as its local calendar day (YYYY-MM-DD).
+ *
+ * Uses the local year, month, and day, so the result matches the
+ * user's calendar even when the UTC date differs.
+ *
+ * @param date - The date to format; defaults to the current date.
+ * @returns The local date in YYYY-MM-DD format.
+ */
+export function getLocalDateKey(date: Date = new Date()): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+
+  return `${year}-${month}-${day}`
+}
+
+/**
  * Formats a date as an ISO-style date-only value (YYYY-MM-DD).
  * Date-only strings are interpreted at UTC midnight, matching `formatDateShort`.
  *
