@@ -56,6 +56,7 @@ describe("makeStore", () => {
       picksLockedForDate: null,
       pickedTaskIds: [],
       selectionComplete: false,
+      locked: false,
     });
   });
 
