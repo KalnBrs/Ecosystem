@@ -1,0 +1,97 @@
+name: PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: |
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      MODEL: opencode/big-pickle
+      DATABASE_URL: postgresql://user:pass@localhost:5432/db
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Run checks
+        run: |
+          npx tsc --noEmit > checks-tsc.log 2>&1
+          echo "tsc exit: $?" >> checks-tsc.log
+          npx eslint . > checks-eslint.log 2>&1
+          echo "eslint exit: $?" >> checks-eslint.log
+          npx jest --ci > checks-jest.log 2>&1
+          echo "jest exit: $?" >> checks-jest.log
+          exit 0
+
+      - name: Build diff
+        run: |
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          git diff --unified=0 "origin/${BASE_REF}...HEAD" > pr.diff
+          wc -l pr.diff
+
+      - name: Install OpenCode
+        run: |
+          curl -fsSL https://opencode.ai/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+
+      - name: Review
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: |
+          {
+            cat .github/opencode/pr-review-prompt.md
+            echo
+            echo "---"
+            echo
+            echo "PR #${PR_NUMBER}, base branch \`${BASE_REF}\`, head \`${HEAD_SHA}\`."
+            echo "The pull request diff is in \`pr.diff\` at the repository root."
+            for log in checks-tsc.log checks-eslint.log checks-jest.log; do
+              echo
+              echo "## ${log}"
+              echo '```'
+              head -c 12000 "$log"
+              echo '```'
+            done
+          } > review-prompt.md
+
+          opencode run --auto --model "$MODEL" --title "PR #${PR_NUMBER} review" \
+            "$(cat review-prompt.md)" > opencode-run.log 2>&1 || true
+          tail -n 40 opencode-run.log
+
+      - name: Post review
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/post-review.mjs
