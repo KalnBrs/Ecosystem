@@ -31,13 +31,33 @@ import {
   selectNeedsMorning3,
 } from "@/store/slices/morning3Selectors";
 import type { RootState } from "@/store/store";
-import dailyResetReducer, { dailyResetSlice } from "@/store/slices/dailyResetSlice";
+import dailyResetReducer, {
+  dailyResetSlice,
+  startDailyReset,
+  resolveCurrent,
+  skipCurrent,
+  completeDailyReset,
+  resetDailyReset,
+  type DailyResetState,
+} from "@/store/slices/dailyResetSlice";
+import {
+  selectDailyReset,
+  selectIsDailyResetActive,
+  selectDailyResetPendingTaskIds,
+  selectDailyResetCurrentIndex,
+  selectDailyResetCurrentTaskId,
+  selectDailyResetLastDate,
+  selectNeedsDailyReset,
+  selectDailyResetProgress,
+} from "@/store/slices/dailyResetSelectors";
 
 const unknownAction = { type: "unknown/action" };
 const today = "2026-12-11";
 const yesterday = "2026-12-10";
 
 const rootState = (morning3: MorningState) => ({ morning3 } as RootState);
+const dailyResetRootState = (dailyReset: DailyResetState) =>
+  ({ dailyReset } as RootState);
 
 describe("authSlice", () => {
   it("has the expected name", () => {
@@ -409,5 +429,193 @@ describe("dailyResetSlice", () => {
       lastResetDate: "2026-01-01",
     };
     expect(dailyResetReducer(state, unknownAction)).toBe(state);
+  });
+
+  it("starts a reset and seeds the overdue queue", () => {
+    const next = dailyResetReducer(
+      undefined,
+      startDailyReset({ today, overdueTaskIds: ["t1", "t2", "t3"] })
+    );
+
+    expect(next).toEqual({
+      isActive: true,
+      pendingTaskIds: ["t1", "t2", "t3"],
+      currentIndex: 0,
+      lastResetDate: null,
+    });
+  });
+
+  it("copies overdue ids on start", () => {
+    const overdueTaskIds = ["t1", "t2"];
+    const next = dailyResetReducer(
+      undefined,
+      startDailyReset({ today, overdueTaskIds })
+    );
+
+    overdueTaskIds.push("t3");
+
+    expect(next.pendingTaskIds).toEqual(["t1", "t2"]);
+  });
+
+  it("does not start when already done today or already active", () => {
+    const doneToday: DailyResetState = {
+      isActive: false,
+      pendingTaskIds: [],
+      currentIndex: 0,
+      lastResetDate: today,
+    };
+    const active: DailyResetState = {
+      isActive: true,
+      pendingTaskIds: ["t1"],
+      currentIndex: 0,
+      lastResetDate: null,
+    };
+
+    expect(
+      dailyResetReducer(doneToday, startDailyReset({ today, overdueTaskIds: ["t2"] }))
+    ).toBe(doneToday);
+    expect(
+      dailyResetReducer(active, startDailyReset({ today, overdueTaskIds: ["t2"] }))
+    ).toBe(active);
+  });
+
+  it("auto-completes start when there are no overdue tasks", () => {
+    expect(
+      dailyResetReducer(undefined, startDailyReset({ today, overdueTaskIds: [] }))
+    ).toEqual({
+      isActive: false,
+      pendingTaskIds: [],
+      currentIndex: 0,
+      lastResetDate: today,
+    });
+  });
+
+  it("resolves current by removing it so the next item slides into index", () => {
+    const state: DailyResetState = {
+      isActive: true,
+      pendingTaskIds: ["t1", "t2", "t3"],
+      currentIndex: 0,
+      lastResetDate: null,
+    };
+
+    expect(dailyResetReducer(state, resolveCurrent({ today }))).toEqual({
+      isActive: true,
+      pendingTaskIds: ["t2", "t3"],
+      currentIndex: 0,
+      lastResetDate: null,
+    });
+  });
+
+  it("auto-completes when resolving the last remaining task", () => {
+    const state: DailyResetState = {
+      isActive: true,
+      pendingTaskIds: ["t1"],
+      currentIndex: 0,
+      lastResetDate: null,
+    };
+
+    expect(dailyResetReducer(state, resolveCurrent({ today }))).toEqual({
+      isActive: false,
+      pendingTaskIds: [],
+      currentIndex: 0,
+      lastResetDate: today,
+    });
+  });
+
+  it("moves skipped current task to the end and keeps index unchanged", () => {
+    const state: DailyResetState = {
+      isActive: true,
+      pendingTaskIds: ["t1", "t2", "t3"],
+      currentIndex: 0,
+      lastResetDate: null,
+    };
+
+    expect(dailyResetReducer(state, skipCurrent())).toEqual({
+      isActive: true,
+      pendingTaskIds: ["t2", "t3", "t1"],
+      currentIndex: 0,
+      lastResetDate: null,
+    });
+  });
+
+  it("does not change state when skipping a single-item or inactive queue", () => {
+    const single: DailyResetState = {
+      isActive: true,
+      pendingTaskIds: ["t1"],
+      currentIndex: 0,
+      lastResetDate: null,
+    };
+    const inactive: DailyResetState = {
+      isActive: false,
+      pendingTaskIds: ["t1", "t2"],
+      currentIndex: 0,
+      lastResetDate: null,
+    };
+
+    expect(dailyResetReducer(single, skipCurrent())).toBe(single);
+    expect(dailyResetReducer(inactive, skipCurrent())).toBe(inactive);
+  });
+
+  it("completes the reset and clears queue", () => {
+    const state: DailyResetState = {
+      isActive: true,
+      pendingTaskIds: ["t1", "t2"],
+      currentIndex: 0,
+      lastResetDate: null,
+    };
+
+    expect(dailyResetReducer(state, completeDailyReset({ today }))).toEqual({
+      isActive: false,
+      pendingTaskIds: [],
+      currentIndex: 0,
+      lastResetDate: today,
+    });
+  });
+
+  it("resets to initial state", () => {
+    const state: DailyResetState = {
+      isActive: true,
+      pendingTaskIds: ["t1", "t2"],
+      currentIndex: 1,
+      lastResetDate: yesterday,
+    };
+
+    expect(dailyResetReducer(state, resetDailyReset())).toEqual(
+      dailyResetReducer(undefined, unknownAction)
+    );
+  });
+
+  it("selects daily reset state and derived values", () => {
+    const dailyReset: DailyResetState = {
+      isActive: true,
+      pendingTaskIds: ["t1", "t2", "t3"],
+      currentIndex: 0,
+      lastResetDate: null,
+    };
+    const state = dailyResetRootState(dailyReset);
+
+    expect(selectDailyReset(state)).toBe(dailyReset);
+    expect(selectIsDailyResetActive(state)).toBe(true);
+    expect(selectDailyResetPendingTaskIds(state)).toEqual(["t1", "t2", "t3"]);
+    expect(selectDailyResetCurrentIndex(state)).toBe(0);
+    expect(selectDailyResetCurrentTaskId(state)).toBe("t1");
+    expect(selectDailyResetLastDate(state)).toBeNull();
+    expect(selectDailyResetProgress(state)).toEqual({ current: 1, total: 3, remaining: 3 });
+  });
+
+  it("reports needsDailyReset based on last reset date", () => {
+    const doneToday: DailyResetState = {
+      isActive: false,
+      pendingTaskIds: [],
+      currentIndex: 0,
+      lastResetDate: today,
+    };
+    const doneYesterday: DailyResetState = { ...doneToday, lastResetDate: yesterday };
+    const neverDone: DailyResetState = { ...doneToday, lastResetDate: null };
+
+    expect(selectNeedsDailyReset(dailyResetRootState(doneToday), today)).toBe(false);
+    expect(selectNeedsDailyReset(dailyResetRootState(doneYesterday), today)).toBe(true);
+    expect(selectNeedsDailyReset(dailyResetRootState(neverDone), today)).toBe(true);
+    expect(selectDailyResetCurrentTaskId(dailyResetRootState(doneToday))).toBeNull();
   });
 });
