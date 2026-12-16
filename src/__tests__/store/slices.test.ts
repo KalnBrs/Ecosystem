@@ -44,7 +44,6 @@ import {
   selectDailyReset,
   selectIsDailyResetActive,
   selectDailyResetPendingTaskIds,
-  selectDailyResetCurrentIndex,
   selectDailyResetCurrentTaskId,
   selectDailyResetLastDate,
   selectNeedsDailyReset,
@@ -416,7 +415,6 @@ describe("dailyResetSlice", () => {
     expect(dailyResetReducer(undefined, unknownAction)).toEqual({
       isActive: false,
       pendingTaskIds: [],
-      currentIndex: 0,
       lastResetDate: null,
     });
   });
@@ -425,7 +423,6 @@ describe("dailyResetSlice", () => {
     const state = {
       isActive: true,
       pendingTaskIds: ["a"],
-      currentIndex: 1,
       lastResetDate: "2026-01-01",
     };
     expect(dailyResetReducer(state, unknownAction)).toBe(state);
@@ -440,7 +437,6 @@ describe("dailyResetSlice", () => {
     expect(next).toEqual({
       isActive: true,
       pendingTaskIds: ["t1", "t2", "t3"],
-      currentIndex: 0,
       lastResetDate: null,
     });
   });
@@ -461,13 +457,11 @@ describe("dailyResetSlice", () => {
     const doneToday: DailyResetState = {
       isActive: false,
       pendingTaskIds: [],
-      currentIndex: 0,
       lastResetDate: today,
     };
     const active: DailyResetState = {
       isActive: true,
       pendingTaskIds: ["t1"],
-      currentIndex: 0,
       lastResetDate: null,
     };
 
@@ -485,7 +479,6 @@ describe("dailyResetSlice", () => {
     ).toEqual({
       isActive: false,
       pendingTaskIds: [],
-      currentIndex: 0,
       lastResetDate: today,
     });
   });
@@ -494,14 +487,12 @@ describe("dailyResetSlice", () => {
     const state: DailyResetState = {
       isActive: true,
       pendingTaskIds: ["t1", "t2", "t3"],
-      currentIndex: 0,
       lastResetDate: null,
     };
 
     expect(dailyResetReducer(state, resolveCurrent({ today }))).toEqual({
       isActive: true,
       pendingTaskIds: ["t2", "t3"],
-      currentIndex: 0,
       lastResetDate: null,
     });
   });
@@ -510,14 +501,12 @@ describe("dailyResetSlice", () => {
     const state: DailyResetState = {
       isActive: true,
       pendingTaskIds: ["t1"],
-      currentIndex: 0,
       lastResetDate: null,
     };
 
     expect(dailyResetReducer(state, resolveCurrent({ today }))).toEqual({
       isActive: false,
       pendingTaskIds: [],
-      currentIndex: 0,
       lastResetDate: today,
     });
   });
@@ -526,14 +515,12 @@ describe("dailyResetSlice", () => {
     const state: DailyResetState = {
       isActive: true,
       pendingTaskIds: ["t1", "t2", "t3"],
-      currentIndex: 0,
       lastResetDate: null,
     };
 
     expect(dailyResetReducer(state, skipCurrent())).toEqual({
       isActive: true,
       pendingTaskIds: ["t2", "t3", "t1"],
-      currentIndex: 0,
       lastResetDate: null,
     });
   });
@@ -542,13 +529,11 @@ describe("dailyResetSlice", () => {
     const single: DailyResetState = {
       isActive: true,
       pendingTaskIds: ["t1"],
-      currentIndex: 0,
       lastResetDate: null,
     };
     const inactive: DailyResetState = {
       isActive: false,
       pendingTaskIds: ["t1", "t2"],
-      currentIndex: 0,
       lastResetDate: null,
     };
 
@@ -560,14 +545,12 @@ describe("dailyResetSlice", () => {
     const state: DailyResetState = {
       isActive: true,
       pendingTaskIds: ["t1", "t2"],
-      currentIndex: 0,
       lastResetDate: null,
     };
 
     expect(dailyResetReducer(state, completeDailyReset({ today }))).toEqual({
       isActive: false,
       pendingTaskIds: [],
-      currentIndex: 0,
       lastResetDate: today,
     });
   });
@@ -576,7 +559,6 @@ describe("dailyResetSlice", () => {
     const state: DailyResetState = {
       isActive: true,
       pendingTaskIds: ["t1", "t2"],
-      currentIndex: 1,
       lastResetDate: yesterday,
     };
 
@@ -589,7 +571,6 @@ describe("dailyResetSlice", () => {
     const dailyReset: DailyResetState = {
       isActive: true,
       pendingTaskIds: ["t1", "t2", "t3"],
-      currentIndex: 0,
       lastResetDate: null,
     };
     const state = dailyResetRootState(dailyReset);
@@ -597,7 +578,6 @@ describe("dailyResetSlice", () => {
     expect(selectDailyReset(state)).toBe(dailyReset);
     expect(selectIsDailyResetActive(state)).toBe(true);
     expect(selectDailyResetPendingTaskIds(state)).toEqual(["t1", "t2", "t3"]);
-    expect(selectDailyResetCurrentIndex(state)).toBe(0);
     expect(selectDailyResetCurrentTaskId(state)).toBe("t1");
     expect(selectDailyResetLastDate(state)).toBeNull();
     expect(selectDailyResetProgress(state)).toEqual({ current: 1, total: 3, remaining: 3 });
@@ -607,7 +587,6 @@ describe("dailyResetSlice", () => {
     const doneToday: DailyResetState = {
       isActive: false,
       pendingTaskIds: [],
-      currentIndex: 0,
       lastResetDate: today,
     };
     const doneYesterday: DailyResetState = { ...doneToday, lastResetDate: yesterday };

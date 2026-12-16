@@ -66,7 +66,6 @@ describe("makeStore", () => {
     expect(store.getState().dailyReset).toEqual({
       isActive: false,
       pendingTaskIds: [],
-      currentIndex: 0,
       lastResetDate: null,
     });
   });
