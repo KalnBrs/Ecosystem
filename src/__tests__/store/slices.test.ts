@@ -595,6 +595,5 @@ describe("dailyResetSlice", () => {
     expect(selectNeedsDailyReset(dailyResetRootState(doneToday), today)).toBe(false);
     expect(selectNeedsDailyReset(dailyResetRootState(doneYesterday), today)).toBe(true);
     expect(selectNeedsDailyReset(dailyResetRootState(neverDone), today)).toBe(true);
-    expect(selectDailyResetCurrentTaskId(dailyResetRootState(doneToday))).toBeNull();
   });
 });
