@@ -14,4 +14,13 @@ async function generateSession(): Promise<Session>  {
   return session;
 }
 
+/**
+ * Retrieves the current server-side session without throwing when signed out.
+ *
+ * @returns The active {@link Session}, or `null` when there is no session.
+ */
+export async function getOptionalSession(): Promise<Session | null> {
+  return getServerSession(authOptions);
+}
+
 export default generateSession;

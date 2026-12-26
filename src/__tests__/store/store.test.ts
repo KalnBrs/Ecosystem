@@ -56,6 +56,7 @@ describe("makeStore", () => {
       picksLockedForDate: null,
       pickedTaskIds: [],
       selectionComplete: false,
+      locked: false,
     });
   });
 
@@ -65,8 +66,76 @@ describe("makeStore", () => {
     expect(store.getState().dailyReset).toEqual({
       isActive: false,
       pendingTaskIds: [],
-      currentIndex: 0,
       lastResetDate: null,
     });
+  });
+
+  it("hydrates ritual state from preloaded state", () => {
+    const store = makeStore({
+      morning3: {
+        picksLockedForDate: "2026-12-22",
+        pickedTaskIds: [],
+        selectionComplete: false,
+        locked: true,
+      },
+      dailyReset: {
+        isActive: false,
+        pendingTaskIds: [],
+        lastResetDate: "2026-12-22",
+      },
+    });
+
+    expect(store.getState().morning3).toEqual({
+      picksLockedForDate: "2026-12-22",
+      pickedTaskIds: [],
+      selectionComplete: false,
+      locked: true,
+    });
+    expect(store.getState().dailyReset).toEqual({
+      isActive: false,
+      pendingTaskIds: [],
+      lastResetDate: "2026-12-22",
+    });
+    expect(store.getState().auth).toEqual({
+      status: "idle",
+      user: null,
+      error: null,
+      initialized: false,
+    });
+    expect(store.getState().focus.activeTaskId).toBeNull();
+  });
+
+  it("hydrates ritual state read from localStorage", () => {
+    const storeData = new Map<string, string>([
+      [
+        "ecosystem:ritual:v1:user-1",
+        JSON.stringify({
+          version: 1,
+          picksLockedForDate: "2026-12-22",
+          lastResetDate: "2026-12-22",
+        }),
+      ],
+    ]);
+
+    const localStorageMock = {
+      getItem: jest.fn((key: string) => storeData.get(key) ?? null),
+      setItem: jest.fn(),
+      removeItem: jest.fn(),
+      clear: jest.fn(),
+    };
+
+    Object.defineProperty(globalThis, "localStorage", {
+      value: localStorageMock,
+      configurable: true,
+      writable: true,
+    });
+
+    const preloadedState = require("@/lib/ritualStorage").readRitualStorage("user-1", "2026-12-22");
+    const store = makeStore(preloadedState);
+
+    expect(store.getState().morning3.locked).toBe(true);
+    expect(store.getState().morning3.picksLockedForDate).toBe("2026-12-22");
+    expect(store.getState().dailyReset.lastResetDate).toBe("2026-12-22");
+    expect(store.getState().focus.isRunning).toBe(false);
   });
 });
