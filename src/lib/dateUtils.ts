@@ -122,7 +122,7 @@ export function formatDateLong(date: string | Date): string {
  * @param isChecked - Whether the task is completed; defaults to false.
  * @returns The due-date status, or null if no status applies.
  */
-export function getDueStatus(dueDate: string | null | undefined, now: Date = new Date(),isChecked = false): DueStatus {
+export function getDueStatus(dueDate: string | Date | null | undefined, now: Date = new Date(),isChecked = false): DueStatus {
   if (!dueDate || isChecked) return null
 
   const daysLeft = getCalendarDayDiff(dueDate, now)
