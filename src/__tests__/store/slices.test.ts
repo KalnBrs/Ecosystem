@@ -101,10 +101,10 @@ describe("focusSlice", () => {
 
   it("ignores unknown actions", () => {
     const state = {
-      activeTaskId: "t1",
+      activeTaskId: "t1" as string | null,
       mode: "countdown" as const,
-      timerDurationMinutes: 25,
-      startedAt: "2026-01-01T00:00:00.000Z",
+      timerDurationMinutes: 25 as number | null,
+      startedAt: "2026-01-01T00:00:00.000Z" as string | null,
       elapsedSeconds: 10,
       isRunning: true,
     };

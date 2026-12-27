@@ -130,7 +130,8 @@ describe("makeStore", () => {
       writable: true,
     });
 
-    const preloadedState = require("@/lib/ritualStorage").readRitualStorage("user-1", "2026-12-22");
+    const { readRitualStorage } = jest.requireActual<typeof import("@/lib/ritualStorage")>("@/lib/ritualStorage");
+    const preloadedState = readRitualStorage("user-1", "2026-12-22");
     const store = makeStore(preloadedState);
 
     expect(store.getState().morning3.locked).toBe(true);
