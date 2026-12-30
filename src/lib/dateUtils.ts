@@ -38,7 +38,9 @@ export function toUtcDay(date: Date): number {
  * calendar day, and a positive value indicates a future date.
  */
 export function getCalendarDayDiff(targetDate: string | Date, fromDate: Date = new Date()): number {
-  const target = typeof targetDate === "string" ? Date.parse(targetDate.slice(0, 10)) : toUtcDay(targetDate)
+  const target = typeof targetDate === "string"
+    ? Date.parse(targetDate.slice(0, 10))
+    : Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate())
   const from = toUtcDay(fromDate)
   return (target - from) / MS_PER_DAY
 }

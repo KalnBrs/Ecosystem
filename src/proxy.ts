@@ -7,7 +7,7 @@ import { AUTH_ROUTES, DEFAULT_REDIRECT } from "@/_components/Auth/authRoutes";
 async function limitApiRequest(request: NextRequest) {
   // SessionProvider polls this read-only endpoint; don't spend the shared API
   // rate-limit budget on routine session checks.
-  if (request.nextUrl.pathname === "/api/auth/session") {
+  if (request.method === "GET" && request.nextUrl.pathname === "/api/auth/session") {
     return NextResponse.next();
   }
 

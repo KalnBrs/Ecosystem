@@ -52,21 +52,34 @@ export default function TaskElement({ task, projects, isSelected, onSelect, onCl
   const [deleteAnchor, setDeleteAnchor] = useState<DOMRect | null>(null)
 
   useEffect(() => {
-    let timeoutId: ReturnType<typeof setTimeout>
+    let timeoutId: ReturnType<typeof setTimeout>;
 
     const scheduleNextMidnight = () => {
-      const currentTime = Date.now()
-      const nextMidnight = new Date(currentTime)
-      nextMidnight.setHours(24, 0, 0, 0)
+      const currentTime = Date.now();
+      const nextMidnight = new Date(currentTime);
+      nextMidnight.setHours(24, 0, 0, 0);
 
       timeoutId = setTimeout(() => {
-        setNow(Date.now())
-        scheduleNextMidnight()
-      }, nextMidnight.getTime() - currentTime)
-    }
+        setNow(Date.now());
+        scheduleNextMidnight();
+      }, nextMidnight.getTime() - currentTime);
+    };
 
-    scheduleNextMidnight()
-    return () => clearTimeout(timeoutId)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        clearTimeout(timeoutId);
+        setNow(Date.now());
+        scheduleNextMidnight();
+      }
+    };
+
+    scheduleNextMidnight();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      clearTimeout(timeoutId);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [])
   
 

@@ -48,6 +48,7 @@ jobs:
 
       - name: Run checks
         run: |
+          set +e
           npx tsc --noEmit > checks-tsc.log 2>&1
           echo "tsc exit: $?" >> checks-tsc.log
           npx eslint . > checks-eslint.log 2>&1

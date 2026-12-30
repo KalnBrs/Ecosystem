@@ -19,6 +19,8 @@ export default function StoreProvider({
   });
 
   useEffect(() => {
+    writeRitualStorage(userId, store.getState());
+    
     let prev = {
       picksLockedForDate: store.getState().morning3.picksLockedForDate,
       lastResetDate: store.getState().dailyReset.lastResetDate,
