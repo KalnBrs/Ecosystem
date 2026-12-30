@@ -109,6 +109,19 @@ export const dailyResetSlice = createSlice({
     },
 
     /**
+     * Hydrates the persisted daily reset marker after mount.
+     *
+     * @param state - The current daily reset state, updated using Immer.
+     * @param action - The action containing the persisted marker.
+     */
+    hydrateDailyReset: (state: DailyResetState, { payload }: PayloadAction<Pick<DailyResetState, "lastResetDate">>) => {
+      state.lastResetDate = payload.lastResetDate;
+      state.isActive = false;
+      state.pendingTaskIds = [];
+      state.activeDate = null;
+    },
+
+    /**
      * Resets the daily state to it's initial state
      * 
      * @param state - The current daily reset state, updated using Immer
@@ -122,5 +135,5 @@ export const dailyResetSlice = createSlice({
   }
 })
 
-export const { startDailyReset, resolveCurrent, skipCurrent, completeDailyReset, resetDailyReset } = dailyResetSlice.actions;
+export const { startDailyReset, resolveCurrent, skipCurrent, completeDailyReset, hydrateDailyReset, resetDailyReset } = dailyResetSlice.actions;
 export default dailyResetSlice.reducer;
