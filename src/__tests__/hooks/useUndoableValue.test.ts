@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe("useUndoableValue", () => {
   it("starts with the initial value and nothing pending", () => {
-    const { result } = renderHook(() => useUndoableValue(false, jest.fn()));
+    const { result } = renderHook(() => useUndoableValue<boolean>(false, jest.fn()));
 
     expect(result.current.value).toBe(false);
     expect(result.current.isPending).toBe(false);
@@ -25,7 +25,7 @@ describe("useUndoableValue", () => {
 
   it("applies a scheduled value optimistically without committing yet", () => {
     const onCommit = jest.fn();
-    const { result } = renderHook(() => useUndoableValue(false, onCommit));
+    const { result } = renderHook(() => useUndoableValue<boolean>(false, onCommit));
 
     act(() => result.current.schedule(true));
 
@@ -36,7 +36,7 @@ describe("useUndoableValue", () => {
 
   it("commits the scheduled value once the default window elapses", () => {
     const onCommit = jest.fn();
-    const { result } = renderHook(() => useUndoableValue(false, onCommit));
+    const { result } = renderHook(() => useUndoableValue<boolean>(false, onCommit));
 
     act(() => result.current.schedule(true));
     act(() => jest.advanceTimersByTime(UNDO_WINDOW_MS - 1));
@@ -52,7 +52,7 @@ describe("useUndoableValue", () => {
 
   it("respects a custom duration", () => {
     const onCommit = jest.fn();
-    const { result } = renderHook(() => useUndoableValue(0, onCommit, 500));
+    const { result } = renderHook(() => useUndoableValue<number>(0, onCommit, 500));
 
     act(() => result.current.schedule(1));
     act(() => jest.advanceTimersByTime(499));
@@ -65,7 +65,7 @@ describe("useUndoableValue", () => {
   describe("undo", () => {
     it("restores the previous value and never commits", () => {
       const onCommit = jest.fn();
-      const { result } = renderHook(() => useUndoableValue("a", onCommit));
+      const { result } = renderHook(() => useUndoableValue<string>("a", onCommit));
 
       act(() => result.current.schedule("b"));
       act(() => result.current.undo());
@@ -79,7 +79,7 @@ describe("useUndoableValue", () => {
 
     it("restores the original value after multiple schedules", () => {
       const onCommit = jest.fn();
-      const { result } = renderHook(() => useUndoableValue(1, onCommit));
+      const { result } = renderHook(() => useUndoableValue<number>(1, onCommit));
 
       act(() => result.current.schedule(2));
       act(() => result.current.schedule(3));
@@ -92,7 +92,7 @@ describe("useUndoableValue", () => {
 
     it("does nothing harmful when nothing is pending", () => {
       const onCommit = jest.fn();
-      const { result } = renderHook(() => useUndoableValue("a", onCommit));
+      const { result } = renderHook(() => useUndoableValue<string>("a", onCommit));
 
       act(() => result.current.undo());
 
@@ -105,7 +105,7 @@ describe("useUndoableValue", () => {
   describe("rescheduling", () => {
     it("commits only the latest value and restarts the window", () => {
       const onCommit = jest.fn();
-      const { result } = renderHook(() => useUndoableValue(1, onCommit));
+      const { result } = renderHook(() => useUndoableValue<number>(1, onCommit));
 
       act(() => result.current.schedule(2));
       act(() => jest.advanceTimersByTime(UNDO_WINDOW_MS - 1000));
@@ -120,7 +120,7 @@ describe("useUndoableValue", () => {
     });
 
     it("keeps the pre-pending value as the undo target after a commit", () => {
-      const { result } = renderHook(() => useUndoableValue(1, jest.fn()));
+      const { result } = renderHook(() => useUndoableValue<number>(1, jest.fn()));
 
       act(() => result.current.schedule(2));
       act(() => jest.advanceTimersByTime(UNDO_WINDOW_MS));
@@ -134,7 +134,7 @@ describe("useUndoableValue", () => {
   describe("commit", () => {
     it("commits immediately and cancels the timer", () => {
       const onCommit = jest.fn();
-      const { result } = renderHook(() => useUndoableValue(false, onCommit));
+      const { result } = renderHook(() => useUndoableValue<boolean>(false, onCommit));
 
       act(() => result.current.schedule(true));
       act(() => result.current.commit());
@@ -149,7 +149,7 @@ describe("useUndoableValue", () => {
 
     it("does not call onCommit when nothing is pending", () => {
       const onCommit = jest.fn();
-      const { result } = renderHook(() => useUndoableValue(false, onCommit));
+      const { result } = renderHook(() => useUndoableValue<boolean>(false, onCommit));
 
       act(() => result.current.commit());
 
@@ -162,7 +162,7 @@ describe("useUndoableValue", () => {
       const first = jest.fn();
       const second = jest.fn();
       const { result, rerender } = renderHook(
-        ({ cb }) => useUndoableValue(false, cb),
+        ({ cb }: { cb: (value: boolean) => void }) => useUndoableValue<boolean>(false, cb),
         { initialProps: { cb: first } },
       );
 
@@ -178,7 +178,7 @@ describe("useUndoableValue", () => {
   describe("unmount", () => {
     it("flushes a pending change instead of dropping it", () => {
       const onCommit = jest.fn();
-      const { result, unmount } = renderHook(() => useUndoableValue(false, onCommit));
+      const { result, unmount } = renderHook(() => useUndoableValue<boolean>(false, onCommit));
 
       act(() => result.current.schedule(true));
       unmount();
@@ -192,7 +192,7 @@ describe("useUndoableValue", () => {
 
     it("does not commit when nothing is pending or after undo", () => {
       const onCommit = jest.fn();
-      const { result, unmount } = renderHook(() => useUndoableValue(false, onCommit));
+      const { result, unmount } = renderHook(() => useUndoableValue<boolean>(false, onCommit));
 
       act(() => result.current.schedule(true));
       act(() => result.current.undo());

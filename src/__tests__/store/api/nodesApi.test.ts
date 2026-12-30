@@ -99,7 +99,13 @@ describe("submitGetNodeById", () => {
 });
 
 describe("submitCreateNode", () => {
-  const payload = { title: "New Task", type: "task" };
+  const payload = {
+    title: "New Task",
+    type: "task" as const,
+    status: "active" as const,
+    tags: [],
+    data: { completed: false, isMorningPick: false, actualDuration: 0 },
+  };
 
   it("calls POST /api/nodes with JSON body and returns parsed JSON on success", async () => {
     const data = { id: NODE_ID, ...payload };
@@ -129,7 +135,7 @@ describe("submitCreateNode", () => {
 });
 
 describe("submitUpdateNodeById", () => {
-  const patch = { title: "Updated title" };
+  const patch = { type: "task" as const, title: "Updated title" };
 
   it("calls PATCH /api/nodes/:id with JSON body and returns parsed JSON on success", async () => {
     const data = { id: NODE_ID, title: "Updated title" };

@@ -11,7 +11,7 @@ export interface focusState {
   isRunning: boolean
 }
 
-const initialState = {
+const initialState: focusState = {
   activeTaskId: null,
   mode: null,
   timerDurationMinutes: null,
