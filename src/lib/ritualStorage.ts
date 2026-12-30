@@ -127,6 +127,7 @@ export function readRitualStorage(
         isActive: false,
         pendingTaskIds: [],
         lastResetDate,
+        activeDate: null,
       },
     };
   } catch {

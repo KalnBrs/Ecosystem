@@ -4,6 +4,13 @@ function compleateDay(state: DailyResetState, today: string) {
   state.isActive = false;
   state.pendingTaskIds.length = 0;
   state.lastResetDate = today;
+  state.activeDate = null;
+}
+
+function clearActiveQueue(state: DailyResetState) {
+  state.isActive = false;
+  state.pendingTaskIds.length = 0;
+  state.activeDate = null;
 }
 
 /** Redux state for the daily reset on the tasks */
@@ -13,12 +20,15 @@ export interface DailyResetState {
   pendingTaskIds: string[],
   /** The last day that the user did a full reset */
   lastResetDate: string | null // YYYY-MM-DD for "already reset today" check
+  /** Local date when the active queue was started; null when no queue is active. */
+  activeDate: string | null
 }
 
 const initialState : DailyResetState = {
   isActive: false,
   pendingTaskIds: [],
-  lastResetDate: null
+  lastResetDate: null,
+  activeDate: null,
 }
 
 export const dailyResetSlice = createSlice({
@@ -37,12 +47,17 @@ export const dailyResetSlice = createSlice({
      * @param action.payload.overdueTaskIds - The array of string id's of the tasks that are overdue
      */
     startDailyReset: (state: DailyResetState, {payload: {today, overdueTaskIds}}: PayloadAction<{today: string, overdueTaskIds: string[] }>) => {
-      if (state.lastResetDate === today || state.isActive) { return; }
+      if (state.lastResetDate === today) { return; }
+      if (state.isActive && state.activeDate === today) { return; }
+      if (state.isActive && state.activeDate !== today) {
+        clearActiveQueue(state);
+      }
       if (overdueTaskIds.length === 0) {
         compleateDay(state, today);
       } else {
         state.isActive = true;
         state.pendingTaskIds = [...overdueTaskIds];
+        state.activeDate = today;
       } 
     },
 
@@ -102,6 +117,7 @@ export const dailyResetSlice = createSlice({
       state.isActive = initialState.isActive;
       state.lastResetDate = initialState.lastResetDate;
       state.pendingTaskIds = initialState.pendingTaskIds;
+      state.activeDate = initialState.activeDate;
     }
   }
 })

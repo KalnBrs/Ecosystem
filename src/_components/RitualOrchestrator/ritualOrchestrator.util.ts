@@ -3,7 +3,7 @@ import type { RootState } from "@/store/store";
 import { getDueStatus } from "@/lib/dateUtils";
 import { selectActiveTasks } from "@/app/tasks/tasks.util";
 import { startDailyReset } from "@/store/slices/dailyResetSlice";
-import { selectIsDailyResetActive, selectNeedsDailyReset } from "@/store/slices/dailyResetSelectors";
+import { selectNeedsDailyReset } from "@/store/slices/dailyResetSelectors";
 import { syncForToday } from "@/store/slices/morning3Slice";
 
 /** Actions the first-open-of-day orchestrator may dispatch. */
@@ -47,7 +47,7 @@ export function getFirstOpenActions(
     actions.push(syncForToday({ today }));
   }
 
-  if (selectNeedsDailyReset(state, today) && !selectIsDailyResetActive(state)) {
+  if (selectNeedsDailyReset(state, today) && (!state.dailyReset.isActive || state.dailyReset.activeDate !== today)) {
     actions.push(startDailyReset({ today, overdueTaskIds }));
   }
 

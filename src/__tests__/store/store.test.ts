@@ -67,6 +67,7 @@ describe("makeStore", () => {
       isActive: false,
       pendingTaskIds: [],
       lastResetDate: null,
+      activeDate: null,
     });
   });
 
@@ -82,6 +83,7 @@ describe("makeStore", () => {
         isActive: false,
         pendingTaskIds: [],
         lastResetDate: "2026-12-22",
+        activeDate: null,
       },
     });
 
@@ -95,6 +97,7 @@ describe("makeStore", () => {
       isActive: false,
       pendingTaskIds: [],
       lastResetDate: "2026-12-22",
+      activeDate: null,
     });
     expect(store.getState().auth).toEqual({
       status: "idle",

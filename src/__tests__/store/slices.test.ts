@@ -416,6 +416,7 @@ describe("dailyResetSlice", () => {
       isActive: false,
       pendingTaskIds: [],
       lastResetDate: null,
+      activeDate: null,
     });
   });
 
@@ -424,6 +425,7 @@ describe("dailyResetSlice", () => {
       isActive: true,
       pendingTaskIds: ["a"],
       lastResetDate: "2026-01-01",
+      activeDate: "2026-01-01",
     };
     expect(dailyResetReducer(state, unknownAction)).toBe(state);
   });
@@ -438,6 +440,7 @@ describe("dailyResetSlice", () => {
       isActive: true,
       pendingTaskIds: ["t1", "t2", "t3"],
       lastResetDate: null,
+      activeDate: today,
     });
   });
 
@@ -453,16 +456,18 @@ describe("dailyResetSlice", () => {
     expect(next.pendingTaskIds).toEqual(["t1", "t2"]);
   });
 
-  it("does not start when already done today or already active", () => {
+  it("does not start when already done today or already active for today", () => {
     const doneToday: DailyResetState = {
       isActive: false,
       pendingTaskIds: [],
       lastResetDate: today,
+      activeDate: null,
     };
     const active: DailyResetState = {
       isActive: true,
       pendingTaskIds: ["t1"],
       lastResetDate: null,
+      activeDate: today,
     };
 
     expect(
@@ -473,6 +478,38 @@ describe("dailyResetSlice", () => {
     ).toBe(active);
   });
 
+  it("restarts a stale active queue from a previous day", () => {
+    const stale: DailyResetState = {
+      isActive: true,
+      pendingTaskIds: ["old-1", "old-2"],
+      lastResetDate: null,
+      activeDate: yesterday,
+    };
+
+    expect(dailyResetReducer(stale, startDailyReset({ today, overdueTaskIds: ["new-1"] }))).toEqual({
+      isActive: true,
+      pendingTaskIds: ["new-1"],
+      lastResetDate: null,
+      activeDate: today,
+    });
+  });
+
+  it("clears a stale active queue and auto-completes when no tasks are overdue today", () => {
+    const stale: DailyResetState = {
+      isActive: true,
+      pendingTaskIds: ["old-1"],
+      lastResetDate: null,
+      activeDate: yesterday,
+    };
+
+    expect(dailyResetReducer(stale, startDailyReset({ today, overdueTaskIds: [] }))).toEqual({
+      isActive: false,
+      pendingTaskIds: [],
+      lastResetDate: today,
+      activeDate: null,
+    });
+  });
+
   it("auto-completes start when there are no overdue tasks", () => {
     expect(
       dailyResetReducer(undefined, startDailyReset({ today, overdueTaskIds: [] }))
@@ -480,6 +517,7 @@ describe("dailyResetSlice", () => {
       isActive: false,
       pendingTaskIds: [],
       lastResetDate: today,
+      activeDate: null,
     });
   });
 
@@ -488,12 +526,14 @@ describe("dailyResetSlice", () => {
       isActive: true,
       pendingTaskIds: ["t1", "t2", "t3"],
       lastResetDate: null,
+      activeDate: today,
     };
 
     expect(dailyResetReducer(state, resolveCurrent({ today }))).toEqual({
       isActive: true,
       pendingTaskIds: ["t2", "t3"],
       lastResetDate: null,
+      activeDate: today,
     });
   });
 
@@ -502,12 +542,14 @@ describe("dailyResetSlice", () => {
       isActive: true,
       pendingTaskIds: ["t1"],
       lastResetDate: null,
+      activeDate: today,
     };
 
     expect(dailyResetReducer(state, resolveCurrent({ today }))).toEqual({
       isActive: false,
       pendingTaskIds: [],
       lastResetDate: today,
+      activeDate: null,
     });
   });
 
@@ -516,12 +558,14 @@ describe("dailyResetSlice", () => {
       isActive: true,
       pendingTaskIds: ["t1", "t2", "t3"],
       lastResetDate: null,
+      activeDate: today,
     };
 
     expect(dailyResetReducer(state, skipCurrent())).toEqual({
       isActive: true,
       pendingTaskIds: ["t2", "t3", "t1"],
       lastResetDate: null,
+      activeDate: today,
     });
   });
 
@@ -530,11 +574,13 @@ describe("dailyResetSlice", () => {
       isActive: true,
       pendingTaskIds: ["t1"],
       lastResetDate: null,
+      activeDate: today,
     };
     const inactive: DailyResetState = {
       isActive: false,
       pendingTaskIds: ["t1", "t2"],
       lastResetDate: null,
+      activeDate: null,
     };
 
     expect(dailyResetReducer(single, skipCurrent())).toBe(single);
@@ -546,12 +592,14 @@ describe("dailyResetSlice", () => {
       isActive: true,
       pendingTaskIds: ["t1", "t2"],
       lastResetDate: null,
+      activeDate: today,
     };
 
     expect(dailyResetReducer(state, completeDailyReset({ today }))).toEqual({
       isActive: false,
       pendingTaskIds: [],
       lastResetDate: today,
+      activeDate: null,
     });
   });
 
@@ -560,6 +608,7 @@ describe("dailyResetSlice", () => {
       isActive: true,
       pendingTaskIds: ["t1", "t2"],
       lastResetDate: yesterday,
+      activeDate: yesterday,
     };
 
     expect(dailyResetReducer(state, resetDailyReset())).toEqual(
@@ -572,6 +621,7 @@ describe("dailyResetSlice", () => {
       isActive: true,
       pendingTaskIds: ["t1", "t2", "t3"],
       lastResetDate: null,
+      activeDate: today,
     };
     const state = dailyResetRootState(dailyReset);
 
@@ -588,6 +638,7 @@ describe("dailyResetSlice", () => {
       isActive: false,
       pendingTaskIds: [],
       lastResetDate: today,
+      activeDate: null,
     };
     const doneYesterday: DailyResetState = { ...doneToday, lastResetDate: yesterday };
     const neverDone: DailyResetState = { ...doneToday, lastResetDate: null };

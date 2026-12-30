@@ -48,3 +48,6 @@ prisma/seed.js
 
 #agent docs
 /agent_docs
+checks-eslint.log
+checks-jest.log
+checks-tsc.log

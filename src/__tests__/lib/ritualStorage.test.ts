@@ -110,6 +110,7 @@ describe("ritualStorage", () => {
         isActive: false,
         pendingTaskIds: [],
         lastResetDate: null,
+        activeDate: null,
       },
     });
   });
@@ -135,6 +136,7 @@ describe("ritualStorage", () => {
         isActive: false,
         pendingTaskIds: [],
         lastResetDate: today,
+        activeDate: null,
       },
     });
   });
@@ -160,6 +162,7 @@ describe("ritualStorage", () => {
         isActive: false,
         pendingTaskIds: [],
         lastResetDate: today,
+        activeDate: null,
       },
     });
   });
@@ -176,6 +179,7 @@ describe("ritualStorage", () => {
         isActive: true,
         pendingTaskIds: ["t2"],
         lastResetDate: null,
+        activeDate: today,
       },
     });
 
@@ -201,6 +205,7 @@ describe("ritualStorage", () => {
         isActive: false,
         pendingTaskIds: [],
         lastResetDate: today,
+        activeDate: null,
       },
     });
 
@@ -230,6 +235,7 @@ describe("ritualStorage", () => {
           isActive: false,
           pendingTaskIds: [],
           lastResetDate: today,
+          activeDate: null,
         },
       })
     ).not.toThrow();

@@ -47,6 +47,7 @@ describe("getFirstOpenActions", () => {
       isActive: true,
       pendingTaskIds: ["t1", "t2"],
       lastResetDate: null,
+      activeDate: today,
     });
     expect(getFirstOpenActions(store.getState(), ["t1", "t2"], today)).toEqual([]);
   });
@@ -62,24 +63,42 @@ describe("getFirstOpenActions", () => {
       isActive: false,
       pendingTaskIds: [],
       lastResetDate: today,
+      activeDate: null,
     });
   });
 
   it("does nothing when reset is already done today", () => {
     const store = makeStore({
-      dailyReset: { isActive: false, pendingTaskIds: [], lastResetDate: today },
+      dailyReset: { isActive: false, pendingTaskIds: [], lastResetDate: today, activeDate: null },
     });
 
     expect(getFirstOpenActions(store.getState(), ["t1"], today)).toEqual([]);
   });
 
-  it("does nothing when reset is active so a reload resumes the queue", () => {
+  it("does nothing when reset is active for today so a reload resumes the queue", () => {
     const store = makeStore({
-      dailyReset: { isActive: true, pendingTaskIds: ["t2"], lastResetDate: null },
+      dailyReset: { isActive: true, pendingTaskIds: ["t2"], lastResetDate: null, activeDate: today },
     });
 
     expect(getFirstOpenActions(store.getState(), ["t1", "t2"], today)).toEqual([]);
     expect(store.getState().dailyReset.pendingTaskIds).toEqual(["t2"]);
+  });
+
+  it("restarts a stale active queue from a previous day", () => {
+    const store = makeStore({
+      dailyReset: { isActive: true, pendingTaskIds: ["stale-1"], lastResetDate: null, activeDate: yesterday },
+    });
+
+    const actions = getFirstOpenActions(store.getState(), ["today-1", "today-2"], today);
+    expect(actions).toHaveLength(1);
+    actions.forEach(action => store.dispatch(action));
+
+    expect(store.getState().dailyReset).toEqual({
+      isActive: true,
+      pendingTaskIds: ["today-1", "today-2"],
+      lastResetDate: null,
+      activeDate: today,
+    });
   });
 
   it("clears a stale Morning 3 lock before starting Daily Reset", () => {
@@ -106,6 +125,7 @@ describe("getFirstOpenActions", () => {
       isActive: true,
       pendingTaskIds: ["t1"],
       lastResetDate: null,
+      activeDate: today,
     });
   });
 
@@ -117,7 +137,7 @@ describe("getFirstOpenActions", () => {
         selectionComplete: false,
         locked: true,
       },
-      dailyReset: { isActive: false, pendingTaskIds: [], lastResetDate: today },
+      dailyReset: { isActive: false, pendingTaskIds: [], lastResetDate: today, activeDate: null },
     });
 
     expect(getFirstOpenActions(store.getState(), ["t4"], today)).toEqual([]);
